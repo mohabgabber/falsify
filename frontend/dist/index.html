@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Falsify — Quant Strategy Falsification Workbench</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">F</span>
+      <div>
+        <div class="brand-title">Falsify</div>
+        <div class="brand-sub">Go Quant Falsification Workbench</div>
+      </div>
+      <span class="divider-v"></span>
+      <select id="study-select" class="select-study" aria-label="Select strategy study"></select>
+    </div>
+
+    <div class="topbar-right">
+      <div class="chip mono">
+        <span class="dot" style="background:var(--success)"></span>
+        <span id="engine-timing">Initializing Go engine…</span>
+      </div>
+      <button id="btn-theme" type="button" class="btn" title="Toggle Light / Dark theme">Light Mode</button>
+      <button id="btn-export" type="button" class="btn">Export Dossier</button>
+      <button id="btn-run" type="button" class="btn primary">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <span id="btn-run-label">Run Gauntlet</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div>
+        <div class="nav-group-label">Workbench</div>
+        <nav class="nav-list" aria-label="Primary navigation">
+          <button data-screen="overview" class="nav-btn active">
+            <span class="nav-btn-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Verdict Overview
+            </span>
+            <span id="sb-dot" class="dot" style="background:var(--success)"></span>
+          </button>
+          <button data-screen="hypothesis" class="nav-btn">
+            <span class="nav-btn-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              Hypothesis &amp; Rules
+            </span>
+          </button>
+          <button data-screen="gauntlet" class="nav-btn">
+            <span class="nav-btn-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              7-Audit Gauntlet
+            </span>
+            <span id="sb-pass" class="mono muted">—</span>
+          </button>
+          <button data-screen="sensitivity" class="nav-btn">
+            <span class="nav-btn-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              Sensitivity &amp; Regimes
+            </span>
+          </button>
+          <button data-screen="risk" class="nav-btn">
+            <span class="nav-btn-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              Risk &amp; Trade Ledger
+            </span>
+          </button>
+          <button data-screen="data" class="nav-btn">
+            <span class="nav-btn-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              Local Data Vault
+            </span>
+          </button>
+        </nav>
+
+        <div class="sb-card">
+          <div class="nav-group-label" style="padding:0">Active Study</div>
+          <div id="sb-study-name" style="font-weight:700;font-size:12.5px">—</div>
+          <div class="sb-kv"><span class="muted">Holdout</span><span class="mono">2024–2026</span></div>
+          <div class="sb-kv"><span class="muted">Friction</span><span id="sb-cost" class="mono">15 bps</span></div>
+        </div>
+      </div>
+
+      <div style="padding:8px 10px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px">
+        <div class="sb-kv"><span class="muted">Engine</span><span class="mono">Go Native</span></div>
+        <div class="sb-kv"><span class="muted">Network</span><span class="mono" style="color:var(--success)">100% Offline</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- SCREEN 1: VERDICT OVERVIEW -->
+      <section id="screen-overview" class="screen">
+        <div id="verdict-banner" class="card verdict-banner">
+          <div>
+            <div class="verdict-top">
+              <span id="verdict-pill" class="badge pass">—</span>
+              <h1 id="ov-title" class="verdict-title">Loading…</h1>
+              <span id="ov-universe" class="chip mono">—</span>
+            </div>
+            <p id="ov-ruling" class="ruling"></p>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button data-jump="gauntlet" class="btn jump-btn">Inspect Audits</button>
+            <button data-jump="hypothesis" class="btn jump-btn">Edit Parameters</button>
+          </div>
+        </div>
+
+        <div id="kpi-strip" class="grid-5"></div>
+
+        <div class="grid-main">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Cumulative Return &amp; Underwater Drawdown</h2>
+                <p class="card-sub">Shaded zone = Locked Out-of-Sample Holdout (2024–2026)</p>
+              </div>
+              <div class="pills">
+                <button data-series="gross" class="pill series-toggle active">Gross</button>
+                <button data-series="net" class="pill series-toggle active">Net (Raw)</button>
+                <button data-series="overlay" class="pill series-toggle active">Risk Overlay</button>
+                <button data-series="bench" class="pill series-toggle active">60/40 Bench</button>
+              </div>
+            </div>
+            <div id="equity-chart"></div>
+            <div id="drawdown-chart" style="margin-top:8px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">7-Audit Scorecard</h2>
+              <span id="scorecard-ratio" class="mono muted" style="font-size:12px"></span>
+            </div>
+            <div id="scorecard-list" class="audit-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: HYPOTHESIS & KILL CRITERIA -->
+      <section id="screen-hypothesis" class="screen hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <h1 class="verdict-title" style="font-size:18px">Hypothesis, Parameters &amp; Kill Criteria</h1>
+            <p class="card-sub">Adjust Go strategy parameters and pre-registered rejection thresholds, then re-run the gauntlet.</p>
+          </div>
+          <button id="btn-apply-params" type="button" class="btn primary">Apply &amp; Re-run Gauntlet</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Economic Thesis &amp; Strategy Parameters</h2></div>
+            <p id="hyp-thesis" class="card-sub" style="margin-bottom:14px;padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);line-height:1.55"></p>
+            <div id="param-controls"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Pre-Registered Kill Criteria</h2>
+              <span style="font-size:12px;color:var(--error);font-weight:600">Any FAIL rejects strategy</span>
+            </div>
+            <div id="kill-criteria-list" class="audit-list" style="margin-bottom:14px"></div>
+            <div style="border-top:1px solid var(--border);padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <label style="font-size:12px;display:flex;flex-direction:column;gap:4px">
+                <span class="muted">Min Net Sharpe Floor</span>
+                <input id="kill-min-sharpe" type="number" step="0.05" value="0.50" class="input-text mono" />
+              </label>
+              <label style="font-size:12px;display:flex;flex-direction:column;gap:4px">
+                <span class="muted">Min Breakeven Cost (bps)</span>
+                <input id="kill-min-bps" type="number" step="1" value="15" class="input-text mono" />
+              </label>
+              <label style="font-size:12px;display:flex;flex-direction:column;gap:4px">
+                <span class="muted">Max Drawdown Cap (%)</span>
+                <input id="kill-max-dd" type="number" step="1" value="20" class="input-text mono" />
+              </label>
+              <label style="font-size:12px;display:flex;flex-direction:column;gap:4px">
+                <span class="muted">Researcher Trials (DSR)</span>
+                <input id="kill-trials" type="number" step="1" value="12" class="input-text mono" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: 7-AUDIT GAUNTLET -->
+      <section id="screen-gauntlet" class="screen hidden">
+        <div>
+          <h1 class="verdict-title" style="font-size:18px">Falsification Gauntlet Deep Dive</h1>
+          <p class="card-sub">Live Go computations for friction breakeven, look-ahead canary shocks, walk-forward decay, and Deflated Sharpe.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">1. Cost &amp; Execution Lag Breakeven Sweep</h2>
+              <p class="card-sub">Drag round-trip friction or toggle fill lag (+0/+1/+2 bars) to see exact alpha decay.</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px">
+                <span class="muted">Round-trip cost:</span>
+                <input id="cost-slider" type="range" min="0" max="50" step="1" value="15" style="width:120px" />
+                <span id="cost-slider-val" class="mono" style="font-weight:700;width:52px">15 bps</span>
+              </label>
+              <div class="pills">
+                <button data-lag="0" class="pill lag-btn active mono">+0 bar</button>
+                <button data-lag="1" class="pill lag-btn mono">+1 bar</button>
+                <button data-lag="2" class="pill lag-btn mono">+2 bars</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid-main">
+            <div id="cost-chart"></div>
+            <div id="cost-summary" style="padding:14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:10px"></div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">2. Walk-Forward IS vs OOS</h2>
+              <span id="wf-badge" class="badge pass"></span>
+            </div>
+            <div id="wf-chart"></div>
+            <p id="wf-note" class="card-sub" style="margin-top:8px"></p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">3. Look-Ahead Canary</h2>
+              <span id="canary-badge" class="badge pass"></span>
+            </div>
+            <p class="card-sub" style="margin-bottom:10px">Shocks prices after cutoff t and checks prior signals remain bit-for-bit identical.</p>
+            <div id="canary-table" class="audit-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">4. Statistical Reality Check</h2>
+              <span id="stats-badge" class="badge pass"></span>
+            </div>
+            <div id="stats-panel" style="display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: SENSITIVITY & REGIMES -->
+      <section id="screen-sensitivity" class="screen hidden">
+        <div>
+          <h1 class="verdict-title" style="font-size:18px">Parameter Stability, Concentration &amp; Regimes</h1>
+          <p class="card-sub">36-cell concurrent Go parameter sweep, leave-one-out stress tests, and macro regime performance.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">2D Parameter Plateau Heatmap (Net Sharpe)</h2>
+                <p id="heat-axes" class="card-sub"></p>
+              </div>
+              <span id="plateau-score" class="chip mono" style="font-weight:700"></span>
+            </div>
+            <div id="heatmap-container"></div>
+            <div id="heat-hover-info" class="mono muted" style="margin-top:10px;padding:8px 10px;border-radius:7px;background:var(--bg);border:1px solid var(--border);font-size:12px">
+              Hover any cell to inspect local parameter robustness.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Leave-One-Out Concentration Stress</h2>
+                <p class="card-sub">Does net Sharpe survive removing the luckiest 1% days, top asset, or best year?</p>
+              </div>
+            </div>
+            <div id="loo-bars" style="display:flex;flex-direction:column;gap:12px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Performance Across Market Regimes &amp; Stress Windows</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Regime / Window</th><th>Period</th><th class="num">Total Return</th><th class="num">Sharpe</th><th class="num">Max DD</th><th class="num">Hit Rate</th></tr>
+              </thead>
+              <tbody id="regime-tbody" class="mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 5: RISK OVERLAY & TRADE LEDGER -->
+      <section id="screen-risk" class="screen hidden">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <h1 class="verdict-title" style="font-size:18px">Risk Overlay, Friction Attribution &amp; Trade Ledger</h1>
+            <p class="card-sub">Toggle risk controls to recompute the live Go portfolio simulation immediately.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <label class="check-pill"><input id="toggle-vol" type="checkbox" checked /> 10% Vol Target</label>
+            <label class="check-pill"><input id="toggle-dd" type="checkbox" checked /> -10% DD Breaker</label>
+            <label class="check-pill"><input id="toggle-buf" type="checkbox" checked /> 2% Turnover Buffer</label>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Raw Signal vs Risk-Managed Overlay</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Metric</th><th class="num">Raw Signal</th><th class="num">With Overlay</th><th class="num">Delta</th></tr></thead>
+                <tbody id="overlay-tbody" class="mono"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Annualized PnL &amp; Friction Attribution</h2></div>
+            <div id="waterfall-chart" style="display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Recent Executed Rebalance Ledger (Next-Bar Open Fills)</h2>
+            <input id="trade-filter" type="search" placeholder="Filter by symbol or side…" class="input-text" style="width:220px" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Fill Date (t+1)</th><th>Symbol</th><th>Side</th><th class="num">Target Wt</th><th class="num">Fill Price</th><th class="num">Friction</th><th class="num">Est. Next-Day PnL</th></tr>
+              </thead>
+              <tbody id="trade-tbody" class="mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 6: LOCAL DATA VAULT -->
+      <section id="screen-data" class="screen hidden">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <h1 class="verdict-title" style="font-size:18px">Local Market Data Vault</h1>
+            <p class="card-sub">Point-in-time multi-asset OHLCV store in Go memory + native CSV importer.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button id="btn-import-csv" type="button" class="btn">Import OHLCV CSV…</button>
+            <button id="btn-hygiene" type="button" class="btn">Run Hygiene Audit</button>
+            <button id="btn-regen-synth" type="button" class="btn primary">New Synthetic Seed</button>
+          </div>
+        </div>
+
+        <div class="notice-box">
+          <span class="badge warn">Hygiene</span>
+          <div class="muted">Static watchlists can introduce <strong style="color:var(--fg)">survivorship bias</strong>. Use liquid index/sector ETFs or include delisted constituents when importing local CSV files (`Date,Open,High,Low,Close,Volume`).</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Active Instruments</h2>
+            <span id="vault-meta" class="mono muted" style="font-size:12px"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Symbol</th><th>Asset Class</th><th>Date Range</th><th class="num">Bars</th><th>Adjustments</th><th>Source</th><th class="num">Health</th></tr>
+              </thead>
+              <tbody id="data-tbody" class="mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="statusbar mono">
+    <span id="sb-seed">Seed: 0xF4151F7 · Deterministic Local Vault</span>
+    <span id="status-msg" style="color:var(--fg)">Ready</span>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

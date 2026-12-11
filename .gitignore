@@ -1,6 +1,6 @@
 # Build outputs & binaries
-build/
-dist/
+/build/
+/dist/
 *.exe
 *.dll
 *.so
