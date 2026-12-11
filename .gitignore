@@ -1,0 +1,22 @@
+# Build outputs & binaries
+build/
+dist/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Local exported dossiers & imported data
+reports/
+*.log
+.env
+.env.*
+!.env.example
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

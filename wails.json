@@ -1,0 +1,18 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "falsify",
+  "outputfilename": "falsify",
+  "frontend:dir": "frontend",
+  "frontend:dist": "frontend/dist",
+  "author": {
+    "name": "Mohab Gabber",
+    "email": "mohab.gabber@aktyvus.co.uk"
+  },
+  "info": {
+    "companyName": "Mohab Gabber",
+    "productName": "Falsify",
+    "productVersion": "0.1.0",
+    "copyright": "Copyright (c) 2026 Mohab Gabber (GPL-3.0-only)",
+    "comments": "Local-first quantitative trading strategy falsification workbench"
+  }
+}

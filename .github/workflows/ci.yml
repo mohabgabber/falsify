@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Go Vet & Tests (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Run unit and gauntlet tests
+        run: go test -v ./...
+
+  build-windows:
+    name: Build Windows Desktop (.exe)
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build falsify.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path build/bin -Force | Out-Null
+          go build -tags "desktop,production" -trimpath -ldflags "-H=windowsgui -s -w" -o build/bin/falsify.exe .
+          Get-Item build/bin/falsify.exe | Select-Object Name, Length
+
+      - name: Smoke test CLI mode
+        shell: pwsh
+        run: |
+          go run . --cli --study momentum
+          go run . --cli --study leaky
+
+      - name: Upload CI Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: falsify-windows-amd64
+          path: build/bin/falsify.exe
+          retention-days: 14

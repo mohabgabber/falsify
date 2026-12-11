@@ -1,0 +1,71 @@
+name: Release Windows Executable
+
+on:
+  push:
+    tags:
+      - "v*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Publish falsify-windows-amd64.exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify tests before release
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Build standalone Windows desktop executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          go build -tags "desktop,production" -trimpath -ldflags "-H=windowsgui -s -w" -o dist/falsify-windows-amd64.exe .
+          $hash = (Get-FileHash -Algorithm SHA256 dist/falsify-windows-amd64.exe).Hash.ToLower()
+          "$hash  falsify-windows-amd64.exe" | Set-Content -Path dist/SHA256SUMS.txt -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ inputs.tag }}"
+          } elseif ("${{ github.event_name }}" -eq "release") {
+            $tag = "${{ github.event.release.tag_name }}"
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Upload falsify-windows-amd64.exe to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          $exists = gh release view $env:TAG 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG dist/falsify-windows-amd64.exe dist/SHA256SUMS.txt --clobber
+          } else {
+            gh release create $env:TAG dist/falsify-windows-amd64.exe dist/SHA256SUMS.txt `
+              --title "Falsify $env:TAG" `
+              --generate-notes
+          }
